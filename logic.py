@@ -1,22 +1,8 @@
 #
 # CS1010FC --- Programming Methodology
-#
-# Mission N Solutions
-#
-# Note that written answers are commented out to allow us to run your
-# code easily while grading your problem set.
+
 import random
-
 import constants as c
-
-#######
-# Task 1a #
-#######
-
-# [Marking Scheme]
-# Points to note:
-# Matrix elements must be equal but not identical
-# 1 mark for creating the correct matrix
 
 
 def new_game(n):
@@ -28,15 +14,6 @@ def new_game(n):
     matrix = add_two(matrix)
     return matrix
 
-###########
-# Task 1b #
-###########
-
-# [Marking Scheme]
-# Points to note:
-# Must ensure that it is created on a zero entry
-# 1 mark for creating the correct loop
-
 
 def add_two(mat):
     a = random.randint(0, len(mat)-1)
@@ -46,18 +23,6 @@ def add_two(mat):
         b = random.randint(0, len(mat)-1)
     mat[a][b] = 2
     return mat
-
-###########
-# Task 1c #
-###########
-
-# [Marking Scheme]
-# Points to note:
-# Matrix elements must be equal but not identical
-# 0 marks for completely wrong solutions
-# 1 mark for getting only one condition correct
-# 2 marks for getting two of the three conditions
-# 3 marks for correct checking
 
 
 def game_state(mat):
@@ -86,16 +51,6 @@ def game_state(mat):
             return 'not over'
     return 'lose'
 
-###########
-# Task 2a #
-###########
-
-# [Marking Scheme]
-# Points to note:
-# 0 marks for completely incorrect solutions
-# 1 mark for solutions that show general understanding
-# 2 marks for correct solutions that work for all sizes of matrices
-
 
 def reverse(mat):
     new = []
@@ -104,16 +59,6 @@ def reverse(mat):
         for j in range(len(mat[0])):
             new[i].append(mat[i][len(mat[0])-j-1])
     return new
-
-###########
-# Task 2b #
-###########
-
-# [Marking Scheme]
-# Points to note:
-# 0 marks for completely incorrect solutions
-# 1 mark for solutions that show general understanding
-# 2 marks for correct solutions that work for all sizes of matrices
 
 
 def transpose(mat):
@@ -168,7 +113,7 @@ def merge(mat, done):
 
 
 def up(game):
-    print("up")
+#    print("up")
     # return matrix after shifting up
     game = transpose(game)
     game, done = cover_up(game)
@@ -179,7 +124,7 @@ def up(game):
 
 
 def down(game):
-    print("down")
+#    print("down")
     game = reverse(transpose(game))
     game, done = cover_up(game)
     game, done = merge(game, done)
@@ -189,7 +134,7 @@ def down(game):
 
 
 def left(game):
-    print("left")
+#    print("left")
     # return matrix after shifting left
     game, done = cover_up(game)
     game, done = merge(game, done)
@@ -198,7 +143,7 @@ def left(game):
 
 
 def right(game):
-    print("right")
+#    print("right")
     # return matrix after shifting right
     game = reverse(game)
     game, done = cover_up(game)

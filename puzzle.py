@@ -1,4 +1,8 @@
-from tkinter import Frame, Label, CENTER
+# Original from https://github.com/yangshun/2048-python
+#+Modified by genBTC - 5-14-2021
+# added score, moves, fixed back command from being pressed twice and not displaying properly till the next move.
+
+from tkinter import Frame, Label, CENTER, LEFT, RIGHT
 import random
 
 import logic
@@ -19,28 +23,28 @@ class GameGrid(Frame):
 
         self.commands = {c.KEY_UP: logic.up, c.KEY_DOWN: logic.down,
                          c.KEY_LEFT: logic.left, c.KEY_RIGHT: logic.right,
-                         c.KEY_UP_ALT: logic.up, c.KEY_DOWN_ALT: logic.down,
-                         c.KEY_LEFT_ALT: logic.left, c.KEY_RIGHT_ALT: logic.right,
-                         c.KEY_H: logic.left, c.KEY_L: logic.right,
-                         c.KEY_K: logic.up, c.KEY_J: logic.down}
-        
+                        "'<Left>'": logic.left,
+                        "'<Right>'": logic.right,
+                        "'<Up>'": logic.up,
+                        "'<Down>'": logic.down}
+
         self.grid_cells = []
+        self.history_matrixs = []
         self.init_grid()
         self.matrix = logic.new_game(c.GRID_LEN)
-        self.history_matrixs = []
         self.update_grid_cells()
 
         self.mainloop()
 
     def init_grid(self):
-        background = Frame(self, bg=c.BACKGROUND_COLOR_GAME,
+        self.background = Frame(self, bg=c.BACKGROUND_COLOR_GAME,
                            width=c.SIZE, height=c.SIZE)
-        background.grid()
+        self.background.grid()
 
         for i in range(c.GRID_LEN):
             grid_row = []
             for j in range(c.GRID_LEN):
-                cell = Frame(background, bg=c.BACKGROUND_COLOR_CELL_EMPTY,
+                cell = Frame(self.background, bg=c.BACKGROUND_COLOR_CELL_EMPTY,
                              width=c.SIZE / c.GRID_LEN,
                              height=c.SIZE / c.GRID_LEN)
                 cell.grid(row=i, column=j, padx=c.GRID_PADDING,
@@ -62,15 +66,17 @@ class GameGrid(Frame):
                 else:
                     self.grid_cells[i][j].configure(text=str(new_number), bg=c.BACKGROUND_COLOR_DICT[new_number],
                                                     fg=c.CELL_COLOR_DICT[new_number])
+
+        score = Label(master=self.background,text="my score",width=10,height=2)
+        score.grid(column=0,row=4)
+        moves = Label(master=self.background,text="num moves: "+str(len(self.history_matrixs)),width=20,height=2)
+        moves.grid(column=1,row=4)
         self.update_idletasks()
+
 
     def key_down(self, event):
         key = repr(event.char)
-        if key == c.KEY_BACK and len(self.history_matrixs) > 1:
-            self.matrix = self.history_matrixs.pop()
-            self.update_grid_cells()
-            print('back on step total step:', len(self.history_matrixs))
-        elif key in self.commands:
+        if key in self.commands:
             self.matrix, done = self.commands[repr(event.char)](self.matrix)
             if done:
                 self.matrix = logic.add_two(self.matrix)
@@ -83,12 +89,10 @@ class GameGrid(Frame):
                 if logic.game_state(self.matrix) == 'lose':
                     self.grid_cells[1][1].configure(text="You", bg=c.BACKGROUND_COLOR_CELL_EMPTY)
                     self.grid_cells[1][2].configure(text="Lose!", bg=c.BACKGROUND_COLOR_CELL_EMPTY)
-
-    def generate_next(self):
-        index = (gen(), gen())
-        while self.matrix[index[0]][index[1]] != 0:
-            index = (gen(), gen())
-        self.matrix[index[0]][index[1]] = 2
-
+        elif key == c.KEY_BACK and len(self.history_matrixs) > 1:
+            self.history_matrixs.pop()
+            self.matrix = self.history_matrixs[-1]
+            self.update_grid_cells()
+#            print ("back")
 
 game_grid = GameGrid()
