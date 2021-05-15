@@ -30,6 +30,7 @@ class GameGrid(Frame):
 
         self.grid_cells = []
         self.history_matrixs = []
+        logic.scorekeeper = 0
         self.init_grid()
         self.matrix = logic.new_game(c.GRID_LEN)
         self.update_grid_cells()
@@ -58,6 +59,7 @@ class GameGrid(Frame):
             self.grid_cells.append(grid_row)
 
     def update_grid_cells(self):
+        self.score_keeper = 0
         for i in range(c.GRID_LEN):
             for j in range(c.GRID_LEN):
                 new_number = self.matrix[i][j]
@@ -66,8 +68,13 @@ class GameGrid(Frame):
                 else:
                     self.grid_cells[i][j].configure(text=str(new_number), bg=c.BACKGROUND_COLOR_DICT[new_number],
                                                     fg=c.CELL_COLOR_DICT[new_number])
+                #calcscore
+#                while new_number >= 4:
+                self.score_keeper += new_number
+#                    new_number /= 2
 
-        score = Label(master=self.background,text="my score",width=10,height=2)
+
+        score = Label(master=self.background,text="my score: "+str(logic.scorekeeper),width=20,height=2)
         score.grid(column=0,row=4)
         moves = Label(master=self.background,text="num moves: "+str(len(self.history_matrixs)),width=20,height=2)
         moves.grid(column=1,row=4)
