@@ -31,7 +31,7 @@ class GameGrid(Frame):
 
         self.grid_cells = []
         self.matrix_history = []
-        logic.scorekeeper = 0
+        self.undo_levels = 1
         self.init_grid()
         self.matrix = logic.new_game(c.GRID_LEN)
         self.update_grid_cells()
@@ -77,10 +77,12 @@ class GameGrid(Frame):
 
 
     def key_down(self, event):
+        #Input
         key = event.char
         if key == "":
-            #detect arrow keys if blank char
+            #(detect arrow keys if blank char)
             key = event.keysym
+        #Move
         if key in self.commands:
             self.matrix, done = self.commands[key](self.matrix)
             if done:
@@ -94,10 +96,86 @@ class GameGrid(Frame):
                 if logic.game_state(self.matrix) == 'lose':
                     self.grid_cells[1][1].configure(text="You", bg=c.BACKGROUND_COLOR_CELL_EMPTY)
                     self.grid_cells[1][2].configure(text="Lose!", bg=c.BACKGROUND_COLOR_CELL_EMPTY)
-        elif (key == c.KEY_BACK or key == c.KEY_NUMPAD_BACK) and len(self.matrix_history) > 1:
+            self.undo_levels = 1
+        #Back/Undo
+        elif (key == c.KEY_BACK or key == c.KEY_NUMPAD_BACK) and len(self.matrix_history) > 1 and self.undo_levels == 1:
             self.matrix_history.pop()
             self.matrix = self.matrix_history[-1]
+            logic.scorekeeper -= logic.last_scored
             self.update_grid_cells()
+            self.undo_levels -= 1
+        #AutoComplete
+        elif (key == c.KEY_GO):
+            canmove = False;
+            for i in range(c.GRID_LEN):
+                for j in range(c.GRID_LEN):
+                    if (self.matrix[i][j] == 0):
+                        canmove = True;
+
+            while (canmove):
+                canmove = self.autocomplete()
+
+
+#AutoMoves Down & Right.
+    def autocomplete(self):
+        canmove = False;
+        for i in range(c.GRID_LEN):
+            for j in range(c.GRID_LEN):
+                if (self.matrix[i][j] == 0):
+                    canmove = True;
+        if canmove:
+            dmoved = False
+            self.matrix,dmoved = logic.down(self.matrix)
+            if (dmoved):
+                self.update_grid_cells()
+                self.matrix = logic.add_two(self.matrix)
+                self.matrix_history.append(self.matrix)
+                self.update_grid_cells()
+                print ("down moved");
+            else:
+                print ("down can't");
+
+        canmove = False;
+        for i in range(c.GRID_LEN):
+            for j in range(c.GRID_LEN):
+                if (self.matrix[i][j] == 0):
+                    canmove = True;
+        if canmove:
+            rmoved = False
+            self.matrix,rmoved = logic.right(self.matrix)
+            if (rmoved):
+                self.update_grid_cells()
+                self.matrix = logic.add_two(self.matrix)
+                self.matrix_history.append(self.matrix)
+                self.update_grid_cells()
+                print ("right moved");
+            else:
+                print ("right can't");
+
+        moved = dmoved & rmoved
+        if not moved:
+            return False;
+
+        canmove = False;
+        for i in range(c.GRID_LEN):
+            for j in range(c.GRID_LEN):
+                if (self.matrix[i][j] == 0):
+                    canmove = True;
+        return canmove;
+
+
+
 
 #Main
 game_grid = GameGrid()
+
+
+#AI Goals
+#--------
+# Always go down,left,right - rarely go up, only if to combine
+# Dont randomly dump blocks in place without a plan ( tetris )
+# Combine blocks with every move is ideal.
+# If combine is impossible, allow 1 temporary move in order to set up a proper combine the next block
+# When the next planned move is interrupted, allow 1 undo to go back and forward until the combine succeeds as planned
+# Prefer keeping each row of blocks next to each other ordered in numerical order alignment
+# When the ordered alignment has to continue to a 2nd row, make sure nothing happens that can interrupt the combination of the row below it

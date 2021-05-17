@@ -5,6 +5,7 @@ import random
 import constants as c
 
 scorekeeper = 0;
+last_scored = 0;
 
 def new_game(n):
     matrix = []
@@ -22,16 +23,18 @@ def add_two(mat):
     while mat[a][b] != 0:
         a = random.randint(0, len(mat)-1)
         b = random.randint(0, len(mat)-1)
-    mat[a][b] = 2
+    # give a 4 a 10% chance of spawning.
+    x = random.choice([2, 2, 2, 2, 2, 2, 2, 2, 2, 4])
+    mat[a][b] = x
     return mat
 
 
 def game_state(mat):
     # check for win cell
-    for i in range(len(mat)):
-        for j in range(len(mat[0])):
-            if mat[i][j] == 2048:
-                return 'win'
+#    for i in range(len(mat)):
+#        for j in range(len(mat[0])):
+#            if mat[i][j] == 2048:
+#                return 'win'
     # check for any zero entries
     for i in range(len(mat)):
         for j in range(len(mat[0])):
@@ -104,14 +107,15 @@ def merge(mat, done):
                 mat[i][j] *= 2
                 mat[i][j+1] = 0
                 done = True
+                #keep score
+                global last_scored;
                 global scorekeeper;
-                scorekeeper += mat[i][j];
+                last_scored = mat[i][j];
+                scorekeeper += last_scored;
     return mat, done
 
 
 def up(game):
-#    print("up")
-    # return matrix after shifting up
     game = transpose(game)
     game, done = cover_up(game)
     game, done = merge(game, done)
@@ -121,7 +125,6 @@ def up(game):
 
 
 def down(game):
-#    print("down")
     game = reverse(transpose(game))
     game, done = cover_up(game)
     game, done = merge(game, done)
@@ -131,8 +134,6 @@ def down(game):
 
 
 def left(game):
-#    print("left")
-    # return matrix after shifting left
     game, done = cover_up(game)
     game, done = merge(game, done)
     game = cover_up(game)[0]
@@ -140,8 +141,6 @@ def left(game):
 
 
 def right(game):
-#    print("right")
-    # return matrix after shifting right
     game = reverse(game)
     game, done = cover_up(game)
     game, done = merge(game, done)

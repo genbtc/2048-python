@@ -25,14 +25,17 @@ CELL_COLOR_DICT = {0: "#ffffff",
 
 FONT = ("Verdana", 40, "bold")
 
+#KEYSYM type
 KEY_ARROW_UP = "Up"
 KEY_ARROW_DOWN = "Down"
 KEY_ARROW_LEFT = "Left"
 KEY_ARROW_RIGHT = "Right"
 KEY_NUMPAD_BACK = "0"
 
+#CHAR type
 KEY_UP = "w"
 KEY_DOWN = "s"
 KEY_LEFT = "a"
 KEY_RIGHT = "d"
 KEY_BACK = "b"
+KEY_GO = "g"      #autocomplete
