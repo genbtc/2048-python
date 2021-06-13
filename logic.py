@@ -1,35 +1,35 @@
-#
-# CS1010FC --- Programming Methodology
-
 import random
 import constants as c
 
 scorekeeper = 0;
 last_scored = 0;
 
+#Fresh Gameboard
 def new_game(n):
     matrix = []
     for i in range(n):
         matrix.append([0] * n)
-
-    matrix = add_two(matrix)
-    matrix = add_two(matrix)
+    #start with 2 tiles
+    matrix = add_tile(matrix)
+    matrix = add_tile(matrix)
     return matrix
 
 
-def add_two(mat):
+def add_tile(mat):
     a = random.randint(0, len(mat)-1)
     b = random.randint(0, len(mat)-1)
     while mat[a][b] != 0:
         a = random.randint(0, len(mat)-1)
         b = random.randint(0, len(mat)-1)
     # give a 4 a 10% chance of spawning.
-    x = random.choice([2, 2, 2, 2, 2, 2, 2, 2, 2, 4])
+    #x = random.choice([2, 2, 2, 2, 2, 2, 2, 2, 2, 4])
+    x = 2;
     mat[a][b] = x
     return mat
 
 
 def game_state(mat):
+    # Commented out - now it is Endless Mode
     # check for win cell
 #    for i in range(len(mat)):
 #        for j in range(len(mat[0])):
@@ -39,23 +39,28 @@ def game_state(mat):
     for i in range(len(mat)):
         for j in range(len(mat[0])):
             if mat[i][j] == 0:
-                return 'not over'
+                return 'open spaces'
     # check for same cells that touch each other
     for i in range(len(mat)-1):
         # intentionally reduced to check the row on the right and below
-        # more elegant to use exceptions but most likely this will be their solution
         for j in range(len(mat[0])-1):
-            if mat[i][j] == mat[i+1][j] or mat[i][j+1] == mat[i][j]:
-                return 'not over'
-    for k in range(len(mat)-1):  # to check the left/right entries on the last row
+            if mat[i][j] == mat[i+1][j]:
+                return 'yyy'
+            if mat[i][j] == mat[i][j+1]:
+                return 'xxx'
+    # to check the left/right entries on the last row
+    for k in range(len(mat)-1):
         if mat[len(mat)-1][k] == mat[len(mat)-1][k+1]:
-            return 'not over'
-    for j in range(len(mat)-1):  # check up/down entries on last column
+            return 'row'
+    # check up/down entries on last column
+    for j in range(len(mat)-1):
         if mat[j][len(mat)-1] == mat[j+1][len(mat)-1]:
-            return 'not over'
+            return 'col'
+    #gameover
     return 'lose'
 
 
+#Manipulate Board X (reverse rows in-place)
 def reverse(mat):
     new = []
     for i in range(len(mat)):
@@ -64,7 +69,7 @@ def reverse(mat):
             new[i].append(mat[i][len(mat[0])-j-1])
     return new
 
-
+#Manipulate Board YX (swap cols into rows)/(Rotate -90 degrees)
 def transpose(mat):
     new = []
     for i in range(len(mat[0])):
@@ -73,21 +78,15 @@ def transpose(mat):
             new[i].append(mat[j][i])
     return new
 
-##########
-# Task 3 #
-##########
 
 # The way to do movement is compress -> merge -> compress again
-# Check the down one. Reverse/transpose if ordered wrongly will give you wrong result.
+# Reverse/transpose if ordered wrongly will give you wrong result.
 
 
-def cover_up(mat):
+def compress(mat):
     new = []
-    for j in range(c.GRID_LEN):
-        partial_new = []
-        for i in range(c.GRID_LEN):
-            partial_new.append(0)
-        new.append(partial_new)
+    for i in range(c.GRID_LEN):
+        new.append([0] * c.GRID_LEN)
     done = False
     for i in range(c.GRID_LEN):
         count = 0
@@ -117,33 +116,33 @@ def merge(mat, done):
 
 def up(game):
     game = transpose(game)
-    game, done = cover_up(game)
+    game, done = compress(game)
     game, done = merge(game, done)
-    game = cover_up(game)[0]
+    game = compress(game)[0]
     game = transpose(game)
     return game, done
 
 
 def down(game):
     game = reverse(transpose(game))
-    game, done = cover_up(game)
+    game, done = compress(game)
     game, done = merge(game, done)
-    game = cover_up(game)[0]
+    game = compress(game)[0]
     game = transpose(reverse(game))
     return game, done
 
 
 def left(game):
-    game, done = cover_up(game)
+    game, done = compress(game)
     game, done = merge(game, done)
-    game = cover_up(game)[0]
+    game = compress(game)[0]
     return game, done
 
 
 def right(game):
     game = reverse(game)
-    game, done = cover_up(game)
+    game, done = compress(game)
     game, done = merge(game, done)
-    game = cover_up(game)[0]
+    game = compress(game)[0]
     game = reverse(game)
     return game, done
