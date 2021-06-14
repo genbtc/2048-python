@@ -100,17 +100,21 @@ def compress(mat):
 
 
 def merge(mat, done):
+    this_score = 0
     for i in range(c.GRID_LEN):
         for j in range(c.GRID_LEN-1):
             if mat[i][j] == mat[i][j+1] and mat[i][j] != 0:
                 mat[i][j] *= 2
                 mat[i][j+1] = 0
                 done = True
-                #keep score
-                global last_scored;
-                global scorekeeper;
-                last_scored = mat[i][j];
-                scorekeeper += last_scored;
+                this_score += mat[i][j];
+
+    #keep score
+    global last_scored;
+    global scorekeeper;
+    last_scored = this_score
+    scorekeeper += last_scored;
+
     return mat, done
 
 
@@ -146,3 +150,26 @@ def right(game):
     game = compress(game)[0]
     game = reverse(game)
     return game, done
+
+def getmaxsquare(mat):
+    maxsquare = 0
+    position = ()
+    for i in range(c.GRID_LEN):
+        for j in range(c.GRID_LEN):
+            if (mat[i][j] >= maxsquare):
+                maxsquare = mat[i][j]
+                position = (i,j)
+    return maxsquare, position
+
+def getordered(mat,row):
+    ordered = True
+    full = True
+    for j in range(c.GRID_LEN):
+        if (mat[row][j] == 0):
+            full = False
+            break
+    for j in range(c.GRID_LEN-1):
+        if (mat[row][j] < mat[row][j+1] and mat[row][j] != 0):
+            ordered = False
+            break
+    return ordered, full

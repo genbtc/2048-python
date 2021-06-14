@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 # Original from https://github.com/yangshun/2048-python
-#+Modified by genBTC - 5-14-2021
+#+Modified by genBTC - 5-14-2021 , 6-13-2021
 # added score, moves, fixed back command from needing to press twice and not updating properly
 # allow arrow keys to move instead of WSAD, and numpad0 to go back instead of B
+# handle restart with R key
+# start autosolve AI with G key
+# save to and load game board from file
 
 from tkinter import Frame, Label, CENTER, LEFT, RIGHT
 import random
@@ -35,8 +38,11 @@ class GameGrid(Frame):
         self.moves = 0
         self.init_grid_gui()
         self.matrix = logic.new_game(c.GRID_LEN)
+        self.matrix_history.append(self.matrix)
         self.game_state = 'init'
         self.update_grid_cells_gui()
+        self.undidmove = 0
+        self.undidmovesrepeated = 0
         #Start
         self.mainloop()
 
@@ -112,15 +118,13 @@ class GameGrid(Frame):
             self.loadgame()
         #elif (key == c.KEY_TEST):
 
-    #initial start condition
-    #def autostartcondition(self):
-    #is a four there. combine.
 
     def handle_back(self):
-        if len(self.matrix_history) > 1 and self.undo_levels == 1:
+        if len(self.matrix_history) >= 1 and self.undo_levels == 1:
             self.matrix_history.pop()
             self.matrix = self.matrix_history[-1]
             logic.scorekeeper -= logic.last_scored
+            logic.last_scored = 0
             self.game_state = logic.game_state(self.matrix)
             self.undo_levels -= 1
             self.moves -= 1
@@ -129,20 +133,24 @@ class GameGrid(Frame):
     def handle_restart(self):
         self.matrix_history = []
         self.matrix = logic.new_game(c.GRID_LEN)
+        self.matrix_history.append(self.matrix)
         logic.scorekeeper = 0
+        logic.last_scored = 0
         self.game_state = 'init'
         self.undo_levels = 1
         self.moves = 0
+        self.undidmove = 0
+        self.undidmovesrepeated = 0
         self.update_grid_cells_gui()
 
     def handle_move(self):
         # add a new random tile
         self.matrix = logic.add_tile(self.matrix)
-        # record last move in undo history
+        # record last state in undo history
         self.matrix_history.append(self.matrix)
-        # calculate state
+        # calculate new state
         self.game_state = logic.game_state(self.matrix)
-        self.moves = len(self.matrix_history)
+        self.moves = len(self.matrix_history) - 1
         # update display
         self.update_grid_cells_gui()
 #        if self.game_state == 'win':
@@ -151,6 +159,9 @@ class GameGrid(Frame):
         if self.game_state == 'lose':
             self.grid_cells[1][1].configure(text="You", bg=c.BACKGROUND_COLOR_CELL_EMPTY)
             self.grid_cells[1][2].configure(text="Lose!", bg=c.BACKGROUND_COLOR_CELL_EMPTY)
+            #self.handle_restart()
+            for q in self.matrix_history:
+                print(q)
         self.undo_levels = 1
 
 
@@ -175,34 +186,93 @@ class GameGrid(Frame):
         #left
         lmoved = self.automove('l')
         #down
-        dmoved = self.automove('d')
+        # maxsquare, (x,y) = logic.getmaxsquare(self.matrix)
+        # if lmoved and self.matrix[3][0]!=maxsquare and self.matrix[3][0]!=0:
+        #         print("L1",self.moves)
+        #         print(self.matrix)
+        #         self.handle_back()
+        #         for q in self.matrix_history[-5:]:
+        #             print(q)
 
-        # maxsquare, position = self.getmaxsquare()
-        # if (position != (3,0)):
-        #     print("positioned incorrectly")
-        #     return False
+        dmoved = self.automove('d')
+        maxsquare, (x,y) = logic.getmaxsquare(self.matrix)
+        fail = False
+        if x==3 and y>=1 and self.matrix[3][y] != self.matrix[3][y-1]:
+            for i in range(c.GRID_LEN):
+                for j in range(y):
+                    if self.matrix[i][j]!=0:
+                        fail = True
+        if dmoved and fail:
+                if (self.undidmove == self.moves):
+                    self.undidmovesrepeated += 1
+                    if (self.undidmovesrepeated > 5):
+                        print("D1",self.moves)
+                        for q in self.matrix_history:
+                            print(q)
+                        self.game_state = "D1F"
+                        return False
+
+                self.undidmove = self.moves
+#                print(self.matrix)
+                self.handle_back()
 
         #right
         rmoved = False;
         if not (lmoved | dmoved):
             rmoved = self.automove('r')
-            order,full = self.getordered(3)
-            maxsquare, position = self.getmaxsquare()
-            if rmoved and not order:
-                if (position != (3,0) and full):
-                    print("R2")
-                    print(self.matrix)
-                    self.handle_back()
-                    print(self.matrix)
+            #Prevent junk from popping up in prime bottom left corner real estate
+            #order,full = logic.getordered(self.matrix,3)
+            maxsquare, (x,y) = logic.getmaxsquare(self.matrix)
+            fail = False
+            # for j in range(c.GRID_LEN-1):
+            #     # if (x==3 and self.matrix[3][j] == self.matrix[3][j+1]):
+            #     #     fail = True
+            #     if x==3 and y>j and self.matrix[3][y-j]!=0 and self.matrix[3][y-j]!=maxsquare and self.matrix[3][j]!=maxsquare:
+            #         fail = True
+
+            #if any columns less than maxsquare exist:
+            # the next down move cannot work, back out of this...
+            fail = False
+            if x==3 and y>=1 and self.matrix[3][y] != self.matrix[3][y-1]:
+                for i in range(c.GRID_LEN):
+                    for j in range(y):
+                        if self.matrix[i][j]!=0:
+                            fail = True
+            if rmoved and fail:
+                if (self.undidmove == self.moves):
+                    self.undidmovesrepeated += 1
+                    if (self.undidmovesrepeated > 5):
+                        print("R2",self.moves)
+                        for q in self.matrix_history:
+                            print(q)
+                        self.game_state = "R2F"
+                        return False
+
+                self.undidmove = self.moves
+                self.handle_back()
+
+        #down
             dmoved = self.automove('d')
-            order,full = self.getordered(3)
-            maxsquare, position = self.getmaxsquare()
-            if dmoved and not order:
-                if (position != (3,0) and full):
-                    print("D2")
-                    print(self.matrix)
-                    self.handle_back()
-                    print(self.matrix)
+            #Prevent junk from popping up in prime bottom left corner real estate
+            maxsquare, (x,y) = logic.getmaxsquare(self.matrix)
+            fail = False
+            if x==3 and y>=1 and self.matrix[3][y] != self.matrix[3][y-1]:
+                for i in range(c.GRID_LEN):
+                    for j in range(y):
+                        if self.matrix[i][j]!=0:
+                            fail = True
+            if dmoved and fail:
+                if (self.undidmove == self.moves):
+                    self.undidmovesrepeated += 1
+                    if (self.undidmovesrepeated > 5):
+                        print("D2",self.moves)
+                        for q in self.matrix_history:
+                            print(q)
+                        self.game_state = "D2F"
+                        return False
+
+                self.undidmove = self.moves
+                self.handle_back()
 
         #continue?
         if not (lmoved | rmoved | dmoved):
@@ -240,33 +310,15 @@ class GameGrid(Frame):
 
     #Read raw Game Matrix from File
     def loadgame(self):
+        self.handle_restart()
         with open('savegame.txt', 'r') as json_file:
             self.matrix = json.load(json_file)
+        self.matrix_history = []
+        self.matrix_history.append(self.matrix)
         self.update_grid_cells_gui()
 
 
-    def getmaxsquare(self):
-        maxsquare = 0
-        position = ()
-        for i in range(c.GRID_LEN):
-            for j in range(c.GRID_LEN):
-                if (self.matrix[i][j] > maxsquare):
-                    maxsquare = self.matrix[i][j]
-                    position = (i,j)
-        return maxsquare, position
 
-    def getordered(self,row):
-        ordered = True
-        full = True
-        for j in range(c.GRID_LEN):
-            if (self.matrix[row][j] == 0):
-                full = False
-                break
-        for j in range(c.GRID_LEN-1):
-            if (self.matrix[row][j] < self.matrix[row][j+1] and self.matrix[row][j] != 0):
-                ordered = False
-                break
-        return ordered, full
 
 #Main
 game_grid = GameGrid()
