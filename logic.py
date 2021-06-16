@@ -10,8 +10,8 @@ def new_game(n):
     for i in range(n):
         matrix.append([0] * n)
     #start with 2 tiles
-    matrix = add_tile(matrix)
-    matrix = add_tile(matrix)
+    matrix,la = add_tile(matrix)
+    matrix,lb = add_tile(matrix)
     return matrix
 
 
@@ -22,10 +22,10 @@ def add_tile(mat):
         a = random.randint(0, len(mat)-1)
         b = random.randint(0, len(mat)-1)
     # give a 4 a 10% chance of spawning.
-    #x = random.choice([2, 2, 2, 2, 2, 2, 2, 2, 2, 4])
-    x = 2;
+    x = random.choice([2, 2, 2, 2, 2, 2, 2, 2, 2, 4])
+    #x = 2;
     mat[a][b] = x
-    return mat
+    return mat, (a,b)
 
 
 def game_state(mat):
@@ -35,27 +35,35 @@ def game_state(mat):
 #        for j in range(len(mat[0])):
 #            if mat[i][j] == 2048:
 #                return 'win'
+    # to check the left/right entries on the last row
+    for k in range(len(mat)-1):
+        if mat[len(mat)-1][k] == 0:
+            continue
+        if mat[len(mat)-1][k] == mat[len(mat)-1][k+1]:
+            return 'row'
+    # check up/down entries on last column
+    for j in range(len(mat)-1):
+        if mat[j][len(mat)-1] == 0:
+            continue
+        if mat[j][len(mat)-1] == mat[j+1][len(mat)-1]:
+            return 'col'
+    # check for same cells that touch each other
+    for i in range(len(mat)-1):
+        # intentionally reduced to check the row on the right and below
+        for j in range(len(mat[0])-1):
+            if mat[i][j] == 0:
+                continue
+            if mat[i][j] == mat[i+1][j]:
+                return 'yyy'
+                #print('yyy',mat[i][j],mat[i+1][j])
+            if mat[i][j] == mat[i][j+1]:
+                return 'xxx'
+                #print('xxx',mat[i][j],mat[i][j+1])
     # check for any zero entries
     for i in range(len(mat)):
         for j in range(len(mat[0])):
             if mat[i][j] == 0:
                 return 'open spaces'
-    # check for same cells that touch each other
-    for i in range(len(mat)-1):
-        # intentionally reduced to check the row on the right and below
-        for j in range(len(mat[0])-1):
-            if mat[i][j] == mat[i+1][j]:
-                return 'yyy'
-            if mat[i][j] == mat[i][j+1]:
-                return 'xxx'
-    # to check the left/right entries on the last row
-    for k in range(len(mat)-1):
-        if mat[len(mat)-1][k] == mat[len(mat)-1][k+1]:
-            return 'row'
-    # check up/down entries on last column
-    for j in range(len(mat)-1):
-        if mat[j][len(mat)-1] == mat[j+1][len(mat)-1]:
-            return 'col'
     #gameover
     return 'lose'
 

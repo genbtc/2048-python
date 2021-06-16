@@ -34,6 +34,7 @@ class GameGrid(Frame):
         self.grid()
         self.grid_cells = []
         self.matrix_history = []
+        self.move_history = []
         self.undo_levels = 1
         self.moves = 0
         self.init_grid_gui()
@@ -43,6 +44,7 @@ class GameGrid(Frame):
         self.update_grid_cells_gui()
         self.undidmove = 0
         self.undidmovesrepeated = 0
+        self.lasttile = (0,0)
         #Start
         self.mainloop()
 
@@ -99,6 +101,7 @@ class GameGrid(Frame):
             self.matrix, done = self.commands[key](self.matrix)
             if done:
                 self.handle_move()
+                self.move_history.append(direction)
         #Back/Undo (B)
         elif (key == c.KEY_BACK or key == c.KEY_NUMPAD_BACK):
             self.handle_back()
@@ -107,8 +110,11 @@ class GameGrid(Frame):
             self.handle_restart()
         #AutoComplete (G)
         elif (key == c.KEY_GO):
+            #lmoved = self.automove('l')
+            #dmoved = self.automove('d')
             openspace = self.isopenspaces()
-            while (openspace):
+            #while (openspace):
+            if (openspace):
                 openspace = self.autocomplete()
         #Save to File
         elif (key == c.KEY_OUTFILE):
@@ -145,7 +151,8 @@ class GameGrid(Frame):
 
     def handle_move(self):
         # add a new random tile
-        self.matrix = logic.add_tile(self.matrix)
+        self.matrix, self.lasttile = logic.add_tile(self.matrix)
+        #print(self.lasttile)
         # record last state in undo history
         self.matrix_history.append(self.matrix)
         # calculate new state
@@ -162,17 +169,18 @@ class GameGrid(Frame):
             #self.handle_restart()
             for q in self.matrix_history:
                 print(q)
+            print(self.move_history)
         self.undo_levels = 1
 
 
     def isopenspaces(self):
-        if self.game_state == 'yyy':
-            return True
-        elif self.game_state == 'xxx':
-            return True
-        elif self.game_state == 'row':
+        if self.game_state == 'row':
             return True
         elif self.game_state == 'col':
+            return True
+        elif self.game_state == 'yyy':
+            return True
+        elif self.game_state == 'xxx':
             return True
         for i in range(c.GRID_LEN):
             for j in range(c.GRID_LEN):
@@ -183,18 +191,168 @@ class GameGrid(Frame):
     #AutoComplete Call Wrapper (Down & Right & Left).
     def autocomplete(self):
 
-        #left
-        lmoved = self.automove('l')
-        #down
-        # maxsquare, (x,y) = logic.getmaxsquare(self.matrix)
-        # if lmoved and self.matrix[3][0]!=maxsquare and self.matrix[3][0]!=0:
-        #         print("L1",self.moves)
-        #         print(self.matrix)
-        #         self.handle_back()
-        #         for q in self.matrix_history[-5:]:
-        #             print(q)
+        countzeros = 0
+        for i in range(c.GRID_LEN):
+            for j in range(c.GRID_LEN):
+                if (self.matrix[i][j] == 0):
+                    countzeros+=1
 
-        dmoved = self.automove('d')
+        lastmove = ''
+        for move in self.move_history[::-1]:
+            if move == 'l' or move == 'r':
+                lastmove = move
+                break
+
+
+        moverightdown = False;
+        row0zeroes = 0
+        for aa in self.matrix[0]:
+            if aa==0:
+                row0zeroes+=1
+        row1zeroes = 0
+        for bb in self.matrix[1]:
+            if bb==0:
+                row1zeroes+=1
+        matching = False
+        for aa in range(0,4,1):
+            aaa = self.matrix[0][aa]
+            for bb in range(0,4,1):
+                bbb = self.matrix[1][bb]
+                if bbb!=0 and aaa == bbb:
+                    #print("1combine moverightdownLEFT: ",aaa, lastmove,moverightdown)
+                    if (aa-row0zeroes==bb-row1zeroes) and lastmove!='l':
+                        moverightdown = False;
+                        print("1combine moverightdownLEFT: ",aaa)
+                        matching = True
+                        break
+                    elif (aa+row0zeroes==bb+row1zeroes) and lastmove!='r':
+                        moverightdown = True;
+                        print("1combine moverightdownRIGHT: ",aaa)
+                        matching = True
+                        break
+            if matching == True:
+                break
+
+        #moverightdown = False
+        row1zeroes = 0
+        for bb in self.matrix[1]:
+            if bb==0:
+                row1zeroes+=1
+        row2zeroes = 0
+        for cc in self.matrix[2]:
+            if cc==0:
+                row2zeroes+=1
+        matching = False
+        for bb in range(0,4,1):
+            bbb = self.matrix[1][bb]
+            for cc in range(0,4,1):
+                ccc = self.matrix[2][cc]
+                if ccc!=0 and bbb == ccc:
+                    #print("2combine moverightdownLEFT: ",bbb, lastmove,moverightdown)
+                    if (bb-row1zeroes==cc-row2zeroes) and lastmove!='l':
+                        moverightdown = False;
+                        print("2combine moverightdownLEFT: ",bbb)
+                        matching = True
+                        break
+                    elif (bb+row1zeroes==cc+row2zeroes) and lastmove!='r':
+                        moverightdown = True;
+                        print("2combine moverightdownRIGHT: ",bbb)
+                        matching = True
+                        break
+            if matching == True:
+                break
+
+
+        #moverightdown = False;
+        row2zeroes = 0
+        for cc in self.matrix[2]:
+            if cc==0:
+                row2zeroes+=1
+        row3zeroes = 0
+        for dd in self.matrix[3]:
+            if dd==0:
+                row3zeroes+=1
+        matching = False
+        for cc in range(0,4,1):
+            ccc = self.matrix[2][cc]
+            #print(ccc)
+            for dd in range(0,4,1):
+                ddd = self.matrix[3][dd]
+                #print(ddd)
+                if ddd!=0 and ccc == ddd:
+                    #print("3combine moverightdownLEFT: ",ccc, lastmove,moverightdown)
+                    if (cc-row2zeroes==dd-row3zeroes) and lastmove!='l':
+                        moverightdown = False;
+                        print("3combine moverightdownLEFT: ",ccc)
+                        matching = True
+                        break
+                    elif (cc+row2zeroes==dd+row3zeroes) and lastmove!='r':
+                        moverightdown = True;
+                        print("3combine moverightdownRIGHT: ",ccc)
+                        matching = True
+                        break
+            if matching == True:
+                break
+
+
+
+        lmoved = False
+        doDmove = False
+        if self.game_state == 'row' and not moverightdown:
+            lmoved = self.automove('l')
+        elif self.game_state == 'col':
+            doDmove = True
+        elif self.game_state == 'yyy':
+            doDmove = True
+        elif self.game_state == 'xxx' and not moverightdown:
+            lmoved = self.automove('l')
+
+        if (lmoved):
+            print("L only")
+            return self.isopenspaces()
+
+
+        if not moverightdown and not lmoved and lastmove!='l':
+            lmoved = self.automove('l')
+            if (lmoved):
+                print("L moved, D next")
+                doDmove = True
+            else:
+                print("L skip")
+
+        #right
+        rmoved = False;
+        #if not lmoved:
+        if moverightdown or not (lmoved) or not (doDmove):
+            rmoved = self.automove('r')
+            #Prevent junk from popping up in prime bottom left corner real estate
+            #order,full = logic.getordered(self.matrix,3)
+            maxsquare, (x,y) = logic.getmaxsquare(self.matrix)
+            if rmoved and (self.lasttile[0] == x and self.lasttile[1] < y):
+                self.handle_back()
+                print("R lasttile fail")
+                return True
+
+            #if any columns less than maxsquare exist:
+            # the next down move cannot work, back out of this...
+#            fail = False
+#            doDmove = False
+#            if rmoved and fail:
+#                self.handle_back()
+#            else:
+            doDmove = True
+
+
+#        if (countzeros == 4):
+#            print("zeroes=4 - stop")
+#            return False
+
+
+
+        #down
+        dmoved = False
+        if (doDmove):
+            dmoved = self.automove('d')
         maxsquare, (x,y) = logic.getmaxsquare(self.matrix)
         fail = False
         if x==3 and y>=1 and self.matrix[3][y] != self.matrix[3][y-1]:
@@ -202,80 +360,33 @@ class GameGrid(Frame):
                 for j in range(y):
                     if self.matrix[i][j]!=0:
                         fail = True
+                        print("D fail")
         if dmoved and fail:
-                if (self.undidmove == self.moves):
-                    self.undidmovesrepeated += 1
-                    if (self.undidmovesrepeated > 5):
-                        print("D1",self.moves)
-                        for q in self.matrix_history:
-                            print(q)
-                        self.game_state = "D1F"
-                        return False
+            if (self.undidmove == self.moves):
+                self.undidmovesrepeated += 1
+                if (self.undidmovesrepeated > 8):
+                    print("D1",self.moves)
+                    for q in self.matrix_history:
+                        print(q)
+                    self.game_state = "D1F"
+                    return self.isopenspaces()
 
-                self.undidmove = self.moves
-#                print(self.matrix)
-                self.handle_back()
+            self.undidmove = self.moves
+            self.handle_back()
 
-        #right
-        rmoved = False;
-        if not (lmoved | dmoved):
-            rmoved = self.automove('r')
-            #Prevent junk from popping up in prime bottom left corner real estate
-            #order,full = logic.getordered(self.matrix,3)
-            maxsquare, (x,y) = logic.getmaxsquare(self.matrix)
-            fail = False
-            # for j in range(c.GRID_LEN-1):
-            #     # if (x==3 and self.matrix[3][j] == self.matrix[3][j+1]):
-            #     #     fail = True
-            #     if x==3 and y>j and self.matrix[3][y-j]!=0 and self.matrix[3][y-j]!=maxsquare and self.matrix[3][j]!=maxsquare:
-            #         fail = True
-
-            #if any columns less than maxsquare exist:
-            # the next down move cannot work, back out of this...
-            fail = False
-            if x==3 and y>=1 and self.matrix[3][y] != self.matrix[3][y-1]:
-                for i in range(c.GRID_LEN):
-                    for j in range(y):
-                        if self.matrix[i][j]!=0:
-                            fail = True
-            if rmoved and fail:
-                if (self.undidmove == self.moves):
-                    self.undidmovesrepeated += 1
-                    if (self.undidmovesrepeated > 5):
-                        print("R2",self.moves)
-                        for q in self.matrix_history:
-                            print(q)
-                        self.game_state = "R2F"
-                        return False
-
-                self.undidmove = self.moves
-                self.handle_back()
-
-        #down
-            dmoved = self.automove('d')
-            #Prevent junk from popping up in prime bottom left corner real estate
-            maxsquare, (x,y) = logic.getmaxsquare(self.matrix)
-            fail = False
-            if x==3 and y>=1 and self.matrix[3][y] != self.matrix[3][y-1]:
-                for i in range(c.GRID_LEN):
-                    for j in range(y):
-                        if self.matrix[i][j]!=0:
-                            fail = True
-            if dmoved and fail:
-                if (self.undidmove == self.moves):
-                    self.undidmovesrepeated += 1
-                    if (self.undidmovesrepeated > 5):
-                        print("D2",self.moves)
-                        for q in self.matrix_history:
-                            print(q)
-                        self.game_state = "D2F"
-                        return False
-
-                self.undidmove = self.moves
-                self.handle_back()
 
         #continue?
         if not (lmoved | rmoved | dmoved):
+            #nothing happened
+            #TODO: maybe try up?
+            return False
+
+        order0,full0 = logic.getordered(self.matrix,0)
+        order1,full1 = logic.getordered(self.matrix,1)
+        order2,full2 = logic.getordered(self.matrix,2)
+        order3,full3 = logic.getordered(self.matrix,3)
+        if not (order2 or order3):# and (order0 or order1):
+            print("OrderFail: ",order0,order1,order2,order3)
             return False
 
         return self.isopenspaces()
@@ -284,10 +395,9 @@ class GameGrid(Frame):
     #AutoMove actual mover
     def automove(self, direction):
         #Allow move if:
-        openspace = self.isopenspaces()
+        moved = False
+        if self.isopenspaces():
         #Make a new move
-        if openspace:
-            moved = False
             #call direction function
             if (direction == 'l'):
                 self.matrix,moved = logic.left(self.matrix)
@@ -299,9 +409,8 @@ class GameGrid(Frame):
                 self.matrix,moved = logic.up(self.matrix)
             if (moved):
                 self.handle_move()
-            return moved
-        return False
-
+                self.move_history.append(direction)
+        return moved
 
     #Write raw Game Matrix to File
     def savegame(self):
