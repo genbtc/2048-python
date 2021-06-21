@@ -36,6 +36,7 @@ class GameGrid(Frame):
         self.matrix_history = []
         self.move_history = []
         self.undo_levels = 1
+        self.undo_count = 0
         self.moves = 0
         self.init_grid_gui()
         self.matrix = logic.new_game(c.GRID_LEN)
@@ -114,8 +115,8 @@ class GameGrid(Frame):
             #lmoved = self.automove('l')
             #dmoved = self.automove('d')
             openspace = self.isopenspaces()
-            while (openspace):
-            #if (openspace):
+            #while (openspace):
+            if (openspace):
                 openspace = self.autocomplete()
         #Save to File
         elif (key == c.KEY_OUTFILE):
@@ -128,13 +129,16 @@ class GameGrid(Frame):
 
     def handle_back(self):
         if len(self.matrix_history) >= 1 and self.undo_levels == 1:
-            self.move_history.pop()
+            if len(self.move_history):
+                self.move_history.pop()
             self.matrix_history.pop()
             self.matrix = self.matrix_history[-1]
             logic.scorekeeper -= logic.last_scored
             logic.last_scored = 0
             self.game_state = logic.game_state(self.matrix)
             self.undo_levels -= 1
+            self.undo_count += 1
+            print("Undo Count:",self.undo_count)
             self.moves -= 1
             self.update_grid_cells_gui()
 
@@ -147,6 +151,7 @@ class GameGrid(Frame):
         logic.last_scored = 0
         self.game_state = 'init'
         self.undo_levels = 1
+        self.undo_count = 0
         self.moves = 0
         self.undidmove = 0
         self.undidmovesrepeated = 0
@@ -194,6 +199,10 @@ class GameGrid(Frame):
     #AutoComplete Call Wrapper (Down & Right & Left).
     def autocomplete(self):
 
+        order3,full3 = logic.getordered(self.matrix,3)
+        orderfull3 = order3 and full3 and True
+#        print ('orderfull3',orderfull3)
+
         countzeros = 0
         for i in range(c.GRID_LEN):
             for j in range(c.GRID_LEN):
@@ -231,14 +240,14 @@ class GameGrid(Frame):
                         if (aa-r0l==bb-r1l) and aaa >= maxmovecell:
                             moverightdown = False;
                             moveleftdown = True;
-                            print(raa,"combine moveLEFTdown: ",aaa)
+                            print(raa,"combinemove LEFT/down: ",aaa)
                             maxmovecell = aaa
                             matching = True
                             break
                         elif (aa+r0r==bb+r1r) and aaa >= maxmovecell:
                             moverightdown = True;
                             moveleftdown = False;
-                            print(raa,"combine moveRIGHTdown: ",aaa)
+                            print(raa,"combinemove RIGHT/down: ",aaa)
                             maxmovecell = aaa
                             matching = True
                             break
@@ -275,20 +284,23 @@ class GameGrid(Frame):
                         if mat[i][j] >= maxcell:
                             maxcell = mat[i][j]
             domoveL = True
+            if orderfull3:
+                print("xxx domoveL undone by orderfull3")
+                domoveL = False
 
         if maxcell > maxmovecell:
             moverightdown = False
             moveleftdown = False
 
 
-        if (domoveL):
+        if (domoveL and not orderfull3):
             lmoved = self.automove('l')
             if (lmoved):
                 print("L only")
                 return self.isopenspaces()
 
 
-        if not moverightdown and not lmoved:# and lastmove!='l':
+        if (moveleftdown and orderfull3) or (not moverightdown and not orderfull3):
             lmoved = self.automove('l')
             if (lmoved):
                 print("L moved, D next")
@@ -299,20 +311,19 @@ class GameGrid(Frame):
         #right
         rmoved = False;
         #if not lmoved:
-        if moverightdown or not (lmoved) or not (domoveD):
+        if (moverightdown) or (not lmoved) or (not domoveD):# or not (orderfull3):
             rmoved = self.automove('r')
-            if rmoved:
-                print("R moved")
-            #Prevent junk from popping up in prime bottom left corner real estate
-            #order,full = logic.getordered(self.matrix,3)
+            if (rmoved):
+                #Prevent junk from popping up in prime bottom left corner real estate
+                #order,full = logic.getordered(self.matrix,3)
                 maxsquare, (x,y) = logic.getmaxsquare(self.matrix)
-            #if any columns less than maxsquare exist:
-            # the next down move cannot work, back out of this...
+                #if any columns less than maxsquare exist:
+                # the next down move cannot work, back out of this...
                 if (self.lasttile[0] == x and self.lasttile[1] < y):
                     self.handle_back()
                     print("R lasttile fail")
                     return True
-
+                print("R moved, D next")
                 domoveD = True
 
 
@@ -320,24 +331,25 @@ class GameGrid(Frame):
         #down
         failD = False
         maxsquare, (x,y) = logic.getmaxsquare(self.matrix)
-        #print(maxsquare,x,y)
-#        if x==3 and y>=1:
         for i in range(c.GRID_LEN):
             for j in range(y):
                 if self.matrix[i][j]!=0:
                     domoveD = False
                     failD = True
                     print("D prefail")
+                    break
+            if failD == True:
+                break
         dmoved = False
         if (domoveD):
             dmoved = self.automove('d')
             if (dmoved):
-                print("D moved")
                 maxsquare, (x,y) = logic.getmaxsquare(self.matrix)
                 if (self.lasttile[0] == x and self.lasttile[1] < y):
                     self.handle_back()
                     print("D lasttile fail")
                     return True
+                print("D moved")
 
 
         #continue?
@@ -349,8 +361,13 @@ class GameGrid(Frame):
                     print("L because DFail")
                     return self.isopenspaces()
                 # return True
-            print("AllFail = Nothing Happened")
-            return False
+            print("AllFail = Nothing Happened So Far")
+            rmoved = self.automove('r')
+            if (rmoved):
+                print("Fail -> R moved")
+            lmoved = self.automove('l')
+            if (lmoved):
+                print("Fail -> L moved")
             #TODO: maybe try up?
 
         order0,full0 = logic.getordered(self.matrix,0)

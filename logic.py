@@ -181,3 +181,16 @@ def getordered(mat,row):
             ordered = False
             break
     return ordered, full
+
+def getorderedreverse(mat,row):
+    ordered = True
+    full = True
+    for j in range(c.GRID_LEN):
+        if (mat[row][j] == 0):
+            full = False
+            break
+    for j in range(c.GRID_LEN-1):
+        if (mat[row][j] > mat[row][j+1] and mat[row][j] != 0):
+            ordered = False
+            break
+    return ordered, full
