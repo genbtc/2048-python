@@ -107,7 +107,7 @@ def compress(mat):
     return new, done
 
 
-def merge(mat, done):
+def merge(mat, done, dryrun=False):
     this_score = 0
     for i in range(c.GRID_LEN):
         for j in range(c.GRID_LEN-1):
@@ -118,46 +118,47 @@ def merge(mat, done):
                 this_score += mat[i][j];
 
     #keep score
-    global last_scored;
-    global scorekeeper;
-    last_scored = this_score
-    scorekeeper += last_scored;
+    if not dryrun:
+        global last_scored;
+        global scorekeeper;
+        last_scored = this_score
+        scorekeeper += last_scored;
 
-    return mat, done
+    return mat, done, last_scored
 
 
-def up(game):
+def up(game, dryrun=False):
     game = transpose(game)
     game, done = compress(game)
-    game, done = merge(game, done)
+    game, done, last_scored = merge(game, done, dryrun)
     game = compress(game)[0]
     game = transpose(game)
-    return game, done
+    return game, done, last_scored
 
 
-def down(game):
+def down(game, dryrun=False):
     game = reverse(transpose(game))
     game, done = compress(game)
-    game, done = merge(game, done)
+    game, done, last_scored = merge(game, done, dryrun)
     game = compress(game)[0]
     game = transpose(reverse(game))
-    return game, done
+    return game, done, last_scored
 
 
-def left(game):
+def left(game, dryrun=False):
     game, done = compress(game)
-    game, done = merge(game, done)
+    game, done, last_scored = merge(game, done, dryrun)
     game = compress(game)[0]
-    return game, done
+    return game, done, last_scored
 
 
-def right(game):
+def right(game, dryrun=False):
     game = reverse(game)
     game, done = compress(game)
-    game, done = merge(game, done)
+    game, done, last_scored = merge(game, done, dryrun)
     game = compress(game)[0]
     game = reverse(game)
-    return game, done
+    return game, done, last_scored
 
 def getmaxsquare(mat):
     maxsquare = 0
