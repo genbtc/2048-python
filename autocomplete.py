@@ -3,19 +3,9 @@
 
         order3,full3 = logic.getordered(self.matrix,3)
         orderfull3 = order3 and full3
-#        print ('orderfull3',orderfull3)
 
         order2,full2 = logic.getorderedreverse(self.matrix,2)
         orderfull2 = order2 and full2
-
-        countzeros = 0
-        for i in range(c.GRID_LEN):
-            for j in range(c.GRID_LEN):
-                if (self.matrix[i][j] == 0):
-                    countzeros+=1
-#        if (countzeros == 2):
-#            print("zeroes=2 - stop")
-#            return False
 
         lastmove = ''
         # for move in self.move_history[::-1]:
