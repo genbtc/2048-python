@@ -14,24 +14,30 @@ import json
 import logic
 import constants as c
 
+def gen():
+    return random.randint(0, c.GRID_LEN - 1)
 
 class GameGrid(Frame):
     def __init__(self):
         Frame.__init__(self)
         self.master.title('2048')
-        self.master.bind("<Key>", self.handle_key_input)
+        self.master.bind("<Key>", self.key_down)
+
         self.commands = {
-                         c.KEY_UP: logic.up,
-                         c.KEY_DOWN: logic.down,
-                         c.KEY_LEFT: logic.left,
-                         c.KEY_RIGHT: logic.right,
-                         c.KEY_ARROW_UP: logic.up,
-                         c.KEY_ARROW_DOWN: logic.down,
-                         c.KEY_ARROW_LEFT: logic.left,
-                         c.KEY_ARROW_RIGHT: logic.right
-                        }
-        #Initialize
-        self.grid()
+            c.KEY_UP: logic.up,
+            c.KEY_DOWN: logic.down,
+            c.KEY_LEFT: logic.left,
+            c.KEY_RIGHT: logic.right,
+            c.KEY_UP_ALT1: logic.up,
+            c.KEY_DOWN_ALT1: logic.down,
+            c.KEY_LEFT_ALT1: logic.left,
+            c.KEY_RIGHT_ALT1: logic.right,
+            c.KEY_UP_ALT2: logic.up,
+            c.KEY_DOWN_ALT2: logic.down,
+            c.KEY_LEFT_ALT2: logic.left,
+            c.KEY_RIGHT_ALT2: logic.right,
+        }
+
         self.grid_cells = []
         self.matrix_history = []
         self.move_history = []
@@ -49,26 +55,39 @@ class GameGrid(Frame):
         #Start
         self.mainloop()
 
+        #Initialize
+        self.grid()
 
     def init_grid_gui(self):
-        self.background = Frame(self, bg=c.BACKGROUND_COLOR_GAME,
-                                width=c.SIZE, height=c.SIZE)
+        self.background = Frame(self, bg=c.BACKGROUND_COLOR_GAME,width=c.SIZE, height=c.SIZE)
         self.background.grid()
 
         for i in range(c.GRID_LEN):
             grid_row = []
             for j in range(c.GRID_LEN):
-                cell = Frame(self.background, bg=c.BACKGROUND_COLOR_CELL_EMPTY,
-                             width=c.SIZE / c.GRID_LEN,
-                             height=c.SIZE / c.GRID_LEN)
-                cell.grid(row=i, column=j, padx=c.GRID_PADDING,
-                          pady=c.GRID_PADDING)
-                t = Label(master=cell, text="",
-                          bg=c.BACKGROUND_COLOR_CELL_EMPTY,
-                          justify=CENTER, font=c.FONT, width=5, height=2)
+
+                cell = Frame(
+                    background,
+                    bg=c.BACKGROUND_COLOR_CELL_EMPTY,
+                    width=c.SIZE / c.GRID_LEN,
+                    height=c.SIZE / c.GRID_LEN
+                )
+                cell.grid(
+                    row=i,
+                    column=j,
+                    padx=c.GRID_PADDING,
+                    pady=c.GRID_PADDING
+                )
+                t = Label(
+                    master=cell,
+                    text="",
+                    bg=c.BACKGROUND_COLOR_CELL_EMPTY,
+                    justify=CENTER,
+                    font=c.FONT,
+                    width=5,
+                    height=2)
                 t.grid()
                 grid_row.append(t)
-
             self.grid_cells.append(grid_row)
 
 
@@ -77,10 +96,14 @@ class GameGrid(Frame):
             for j in range(c.GRID_LEN):
                 new_number = self.matrix[i][j]
                 if new_number == 0:
-                    self.grid_cells[i][j].configure(text="", bg=c.BACKGROUND_COLOR_CELL_EMPTY)
+                    self.grid_cells[i][j].configure(text="",bg=c.BACKGROUND_COLOR_CELL_EMPTY)
                 else:
-                    self.grid_cells[i][j].configure(text=str(new_number), bg=c.BACKGROUND_COLOR_DICT[new_number],
-                                                    fg=c.CELL_COLOR_DICT[new_number])
+<<<<<<< HEAD
+                    self.grid_cells[i][j].configure(
+                        text=str(new_number),
+                        bg=c.BACKGROUND_COLOR_DICT[new_number],
+                        fg=c.CELL_COLOR_DICT[new_number]
+                    )
 
         score = Label(master=self.background,text="my score: "+str(logic.scorekeeper),width=20,height=2)
         score.grid(column=0,row=4)
@@ -91,15 +114,16 @@ class GameGrid(Frame):
         self.update_idletasks()
 
 
-    def handle_key_input(self, event):
-        #Input (*)
-        key = event.char
-        if key == "":
-            #(detect arrow keys if blank char)
-            key = event.keysym
-        #Move (WSAD)
-        if key in self.commands:
-            self.matrix, done, last_scored = self.commands[key](self.matrix)
+    def key_down(self, event):
+        key = event.keysym
+        print(event)
+        if key == c.KEY_QUIT: exit()
+        if key == c.KEY_BACK and len(self.history_matrixs) > 1:
+            self.matrix = self.history_matrixs.pop()
+            self.update_grid_cells()
+            print('back on step total step:', len(self.history_matrixs))
+        elif key in self.commands:
+            self.matrix, done = self.commands[key](self.matrix)
             if done:
                 self.handle_move()
                 #TODO Convert Key to direction (or just convert to use
@@ -129,7 +153,6 @@ class GameGrid(Frame):
             self.undo_levels = 999
             for q in self.matrix_history:
                 print(q)
-
 
     def handle_back(self):
         if len(self.matrix_history) > 1 and self.undo_levels >= 1:
