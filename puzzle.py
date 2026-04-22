@@ -44,7 +44,10 @@ class GameGrid(Frame):
         self.undo_levels = 1
         self.undo_count = 0
         self.moves = 0
+        #Initialize
         self.init_grid_gui()
+        self.grid()
+
         self.matrix = logic.new_game(c.GRID_LEN)
         self.matrix_history.append(self.matrix)
         self.game_state = 'init'
@@ -52,11 +55,10 @@ class GameGrid(Frame):
         self.undidmove = 0
         self.undidmovesrepeated = 0
         self.lasttile = (0,0)
+
         #Start
         self.mainloop()
 
-        #Initialize
-        self.grid()
 
     def init_grid_gui(self):
         self.background = Frame(self, bg=c.BACKGROUND_COLOR_GAME,width=c.SIZE, height=c.SIZE)
@@ -67,7 +69,7 @@ class GameGrid(Frame):
             for j in range(c.GRID_LEN):
 
                 cell = Frame(
-                    background,
+                    self.background,
                     bg=c.BACKGROUND_COLOR_CELL_EMPTY,
                     width=c.SIZE / c.GRID_LEN,
                     height=c.SIZE / c.GRID_LEN
@@ -98,7 +100,6 @@ class GameGrid(Frame):
                 if new_number == 0:
                     self.grid_cells[i][j].configure(text="",bg=c.BACKGROUND_COLOR_CELL_EMPTY)
                 else:
-<<<<<<< HEAD
                     self.grid_cells[i][j].configure(
                         text=str(new_number),
                         bg=c.BACKGROUND_COLOR_DICT[new_number],
@@ -116,30 +117,29 @@ class GameGrid(Frame):
 
     def key_down(self, event):
         key = event.keysym
-        print(event)
+#        print(event)
         if key == c.KEY_QUIT: exit()
-        if key == c.KEY_BACK and len(self.history_matrixs) > 1:
-            self.matrix = self.history_matrixs.pop()
-            self.update_grid_cells()
-            print('back on step total step:', len(self.history_matrixs))
+        if key == c.KEY_BACK and len(self.matrix_history) > 1:
+            self.matrix = self.matrix_history.pop()
+            self.update_grid_cells_gui()
+            print('back on step total step:', len(self.matrix_history))
         elif key in self.commands:
-            self.matrix, done = self.commands[key](self.matrix)
+			#Attempt Move -> Result:
+            (self.matrix, done, thirdthing ) = self.commands[key](self.matrix)
+#            print(self.commands[key](self.matrix))
             if done:
                 self.handle_move()
                 #TODO Convert Key to direction (or just convert to use
                 #self.move_history.append(direction)
         #Back/Undo (B)
-        elif (key == c.KEY_BACK or key == c.KEY_NUMPAD_BACK):
+        elif (key == c.KEY_BACK):
             self.handle_back()
         #Restart/Fresh Game
         elif (key == c.KEY_RESTART):
             self.handle_restart()
         #AutoComplete (G)
         elif (key == c.KEY_GO):
-            #lmoved = self.automove('l')
-            #dmoved = self.automove('d')
             openspace = self.isopenspaces()
-            #while (openspace):
             if (openspace):
                 openspace = self.autocomplete()
         #Save to File
@@ -248,7 +248,6 @@ class GameGrid(Frame):
 
         order2,full2 = logic.getorderedreverse(self.matrix,2)
         orderfull2 = order2 and full2
-
 
 # TODO INCOMPLETE:
         zerozeroesmandatorydoublecombine =  False
@@ -431,11 +430,8 @@ class GameGrid(Frame):
                 print("L skip")
 
 
-
         #right
         rmoved = False;
-#        if (moverightdown) or (not lmoved) or (not domoveD):
-#Changed this when added the "justmovedown"
         if (moverightdown) or ((not lmoved) and (not domoveD)):
             rmoved = self.automove('r')
             if (rmoved):
